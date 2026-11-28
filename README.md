@@ -23,8 +23,11 @@ runs only redo the reads. Roll it out in widening slices and check each one befo
 2. One letter of one subdir (`z*`), at the default `upload_delay` 500 and `workers` 2.
 3. Bigger letters and a whole small subdir (for example `linux-riscv64` with `all`), lowering `upload_delay`
    towards 100 and raising `workers` while the summary shows no 429 retries.
-4. The large subdirs, one letter or a few at a time, so each run stays within `max_minutes`.
+4. Several subdirs side by side with `subdirs` and `max_parallel`, and `*` as `packages`. Each job paces its own
+   rewrites, so `max_parallel` multiplies the write rate. A job that runs out of `max_minutes` keeps the repositories
+   it finished; rerun the same subdirs to continue.
 
-`all` is the only slice that also rewrites `repodata.json` and its shards; the mirror re-pushes those every run.
+`all` is the only slice that also rewrites `repodata.json` and its shards; the mirror re-pushes those every run, so
+`*` is the safer choice while the mirror is publishing. The state is kept per channel and subdir.
 
 Note: the action needs a working GHA_PAT for authentication. This PAT currently has to be a _classic_ PAT with (only) the `write:packages` scope.

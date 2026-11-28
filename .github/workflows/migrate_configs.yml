@@ -5,7 +5,8 @@ name: Migrate manifest configs
 
 # Rewrites published manifests that still have oras-py's zero-byte config to the
 # OCI empty descriptor (conda-oci-mirror#71). Manual only, one slice per run, so it
-# can be rolled out gradually: one package, one letter, one subdir. See the README.
+# can be rolled out gradually: one package, one letter, one subdir, then several
+# subdirs side by side. See the README.
 on:
   workflow_dispatch:
     inputs:
@@ -13,22 +14,17 @@ on:
         type: choice
         options: [conda-forge, bioconda]
         default: conda-forge
-      subdir:
-        type: choice
-        options:
-          - noarch
-          - linux-64
-          - osx-64
-          - osx-arm64
-          - win-64
-          - win-32
-          - win-arm64
-          - linux-aarch64
-          - linux-ppc64le
-          - linux-riscv64
-          - linux-s390x
+      subdirs:
+        description: 'Space-separated subdirs, one job each, such as "noarch" or "linux-riscv64 linux-s390x"'
+        default: noarch
+        required: true
+        type: string
+      max_parallel:
+        description: 'Subdir jobs at a time; each job paces its own rewrites, so this multiplies the write rate'
+        default: "1"
+        type: string
       packages:
-        description: 'Space-separated package names or globs, such as "zict" or "z*". "all" also migrates repodata.json and its shards.'
+        description: 'Space-separated package names or globs, such as "zict", "z*", or "*" for every package. "all" also migrates repodata.json and its shards.'
         required: true
         type: string
       dry_run:
@@ -58,9 +54,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  subdirs:
+    permissions: {}
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.parse.outputs.matrix }}
+    steps:
+      - id: parse
+        env:
+          SUBDIRS: ${{ inputs.subdirs }}
+        shell: bash
+        run: |
+          known=" noarch linux-64 osx-64 osx-arm64 win-64 win-32 win-arm64 linux-aarch64 linux-ppc64le linux-riscv64 linux-s390x "
+          set -f
+          for subdir in $SUBDIRS; do
+            case "$known" in *" $subdir "*) ;; *) echo "unknown subdir: $subdir" >&2; exit 1 ;; esac
+          done
+          echo "matrix=$(printf '%s\n' $SUBDIRS | jq -R . | jq -sc 'unique')" >> "$GITHUB_OUTPUT"
+
   migrate:
+    needs: subdirs
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel) }}
+      matrix:
+        subdir: ${{ fromJSON(needs.subdirs.outputs.matrix) }}
+    name: migrate ${{ matrix.subdir }}
     runs-on: ubuntu-24.04
     environment: production
     env:
@@ -77,14 +98,16 @@ jobs:
 
       # migrated.txt lists repositories whose every tag has the empty descriptor;
       # they are skipped without a request. The mirror only pushes that format now,
-      # so an entry stays true. Runs are serialised by the concurrency group, so the
-      # newest cache is always the whole state. A lost cache only costs reads again.
+      # so an entry stays true. Each channel/subdir keeps its own state, so parallel
+      # jobs never overwrite each other's, and runs are serialised by the
+      # concurrency group, so the newest cache of a subdir is its whole state.
+      # A lost cache only costs reads again.
       - name: Restore migration state
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: migrated.txt
-          key: migrate-configs-state-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: migrate-configs-state-
+          key: migrate-configs-state-${{ inputs.channel }}-${{ matrix.subdir }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: migrate-configs-state-${{ inputs.channel }}-${{ matrix.subdir }}-
 
       - name: Migrate configs
         # A step timeout, not a job timeout, so the state is still saved.
@@ -93,7 +116,7 @@ jobs:
           ORAS_USER: channel-mirrors
           ORAS_PASS: ${{ secrets.GHA_PAT }}
           CHANNEL: ${{ inputs.channel }}
-          SUBDIR: ${{ inputs.subdir }}
+          SUBDIR: ${{ matrix.subdir }}
           PACKAGES: ${{ inputs.packages }}
           DRY_RUN: ${{ inputs.dry_run }}
           UPLOAD_DELAY: ${{ inputs.upload_delay }}
@@ -147,4 +170,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: migrated.txt
-          key: migrate-configs-state-${{ github.run_id }}-${{ github.run_attempt }}
+          key: migrate-configs-state-${{ inputs.channel }}-${{ matrix.subdir }}-${{ github.run_id }}-${{ github.run_attempt }}
