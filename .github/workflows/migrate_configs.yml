@@ -1,0 +1,124 @@
+permissions:
+  contents: read
+
+name: Migrate manifest configs
+
+# Rewrites published manifests that still have oras-py's zero-byte config to the
+# OCI empty descriptor (conda-oci-mirror#71). Manual only, one slice per run, so it
+# can be rolled out gradually: one package, one letter, one subdir. See the README.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [conda-forge, bioconda]
+        default: conda-forge
+      subdir:
+        type: choice
+        options:
+          - noarch
+          - linux-64
+          - osx-64
+          - osx-arm64
+          - win-64
+          - win-32
+          - win-arm64
+          - linux-aarch64
+          - linux-ppc64le
+          - linux-riscv64
+          - linux-s390x
+      packages:
+        description: 'Space-separated package names or globs, such as "zict" or "z*". "all" also migrates repodata.json and its shards.'
+        required: true
+        type: string
+      dry_run:
+        description: 'Only report what would be rewritten'
+        type: boolean
+        default: true
+      upload_delay:
+        description: 'Milliseconds between rewrites (paced across all workers)'
+        default: "500"
+        type: string
+      workers:
+        description: 'Repositories processed in parallel (manifest reads are not paced)'
+        default: "2"
+        type: string
+      max_minutes:
+        description: 'Job timeout in minutes (at most 360); rerun the same slice to resume'
+        default: "120"
+        type: string
+
+# One migration at a time. It does not share the mirror-ghcr group: mirror runs
+# take most of a day and that group is almost always busy, so a queued migration
+# would be replaced by the next scheduled mirror run. Running alongside the mirror
+# is safe for package slices: the mirror only writes tags that are new, or that
+# gain a second archive format, and it re-pushes a missing format on its next run.
+concurrency:
+  group: migrate-configs
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: ${{ fromJSON(inputs.max_minutes) }}
+    env:
+      PYTHONUNBUFFERED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Pixi
+        uses: prefix-dev/setup-pixi@ad1da6449d9e506fd127fd67ab2d054a769f6a94 # v0.11.2
+        with:
+          pixi-version: v0.84.2
+          environments: migrate
+          locked: true
+
+      - name: Migrate configs
+        env:
+          ORAS_USER: channel-mirrors
+          ORAS_PASS: ${{ secrets.GHA_PAT }}
+          CHANNEL: ${{ inputs.channel }}
+          SUBDIR: ${{ inputs.subdir }}
+          PACKAGES: ${{ inputs.packages }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          UPLOAD_DELAY: ${{ inputs.upload_delay }}
+          WORKERS: ${{ inputs.workers }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          # Keep globs such as z* away from the shell.
+          set -f
+          args=()
+          for package in $PACKAGES; do args+=(--package "$package"); done
+          if [ ${#args[@]} -eq 0 ]; then echo "packages is empty" >&2; exit 1; fi
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+
+          start=$(date +%s)
+          pixi run -e migrate --locked conda-oci migrate-configs \
+            --registry ghcr.io/channel-mirrors \
+            --channel "$CHANNEL" \
+            --subdir "$SUBDIR" \
+            --workers "$WORKERS" \
+            --upload-delay "$UPLOAD_DELAY" \
+            "${args[@]}" 2>&1 | tee migrate.log
+          status=$?
+
+          {
+            echo "### $CHANNEL/$SUBDIR: \`$PACKAGES\`"
+            echo
+            echo "dry run: $DRY_RUN, workers: $WORKERS, upload delay: $UPLOAD_DELAY ms, took $(( $(date +%s) - start )) s, exit $status"
+            echo
+            grep -E '^(Would rewrite|Rewrote) ' migrate.log || echo "No result line: the run did not finish."
+            echo
+            echo "Retries: $(grep -c 'Retrying in' migrate.log), of which 429: $(grep 'Retrying in' migrate.log | grep -c '429')"
+            if grep -q '^Failed ' migrate.log; then
+              echo
+              echo '```'
+              grep '^Failed ' migrate.log | head -50
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
