@@ -129,7 +129,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/zstd-1.5.7-hb78ec9c_7.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?rev=a9732d8509665618e7224f406d7821bbebad25eb#a9732d8509665618e7224f406d7821bbebad25eb
+      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?rev=b3153abc811bb27f344a42e3ada883f83b4092b2#b3153abc811bb27f344a42e3ada883f83b4092b2
       - pypi: https://files.pythonhosted.org/packages/04/b5/056aac6c8a4bbcc60fc01c56acaf972c17d8a69e8fb16e93043c694d0832/py_rattler-0.29.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/1d/6d/b26eb1e75395925b3a142ed351cbed2ec8212f5c9d937aee3df32c701baa/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/1e/d9/f59bd841fc2fd2b74dc50ce85860a6a25f58e588dd48946aeaf2862cf990/msgpack-1.2.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
@@ -164,7 +164,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/python-3.12.16-hd05a0c4_0_cpython.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/readline-8.3-h8b90a29_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
-      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?rev=a9732d8509665618e7224f406d7821bbebad25eb#a9732d8509665618e7224f406d7821bbebad25eb
+      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?rev=b3153abc811bb27f344a42e3ada883f83b4092b2#b3153abc811bb27f344a42e3ada883f83b4092b2
       - pypi: https://files.pythonhosted.org/packages/06/2a/bdd0e9f3ded5abf9997b6220aa93482b97328c2d1259419e10521afa5d0f/backports_zstd-1.8.1-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
@@ -999,9 +999,9 @@ packages:
   - py-rattler>=0.15
   - msgpack
   requires_python: '>=3.8'
-- pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?rev=a9732d8509665618e7224f406d7821bbebad25eb#a9732d8509665618e7224f406d7821bbebad25eb
+- pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?rev=b3153abc811bb27f344a42e3ada883f83b4092b2#b3153abc811bb27f344a42e3ada883f83b4092b2
   name: conda-oci-mirror
-  version: 0.3.1.dev6+ga9732d850
+  version: 0.3.1.dev7+gb3153abc8
   requires_dist:
   - click
   - requests
