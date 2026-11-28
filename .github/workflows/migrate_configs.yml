@@ -100,7 +100,9 @@ jobs:
           WORKERS: ${{ inputs.workers }}
         shell: bash
         run: |
-          set -uo pipefail
+          # GitHub runs bash with -e; turn it off so a failed migration still
+          # writes the summary and the step exits with its status.
+          set +e -uo pipefail
           # Keep globs such as z* away from the shell.
           set -f
           args=()
@@ -108,7 +110,8 @@ jobs:
           if [ ${#args[@]} -eq 0 ]; then echo "packages is empty" >&2; exit 1; fi
           if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
 
-          before=$(cat migrated.txt 2>/dev/null | wc -l)
+          count() { if [ -f migrated.txt ]; then wc -l < migrated.txt; else echo 0; fi; }
+          before=$(count)
           start=$(date +%s)
           pixi run -e migrate --locked conda-oci migrate-configs \
             --registry ghcr.io/channel-mirrors \
@@ -127,7 +130,7 @@ jobs:
             echo
             grep -E '^(Would rewrite|Rewrote) ' migrate.log || echo "No result line: the run did not finish."
             echo
-            echo "Migrated repositories in the state: $before before, $(cat migrated.txt 2>/dev/null | wc -l) after. $(grep -o 'already migrated: *[0-9]*' migrate.log | grep -o '[0-9]*$' || echo 0) skipped."
+            echo "Migrated repositories in the state: $before before, $(count) after. $(grep -o 'already migrated: *[0-9]*' migrate.log | grep -o '[0-9]*$' || echo 0) skipped."
             echo
             echo "Retries: $(grep -c 'Retrying in' migrate.log), of which 429: $(grep 'Retrying in' migrate.log | grep -c '429')"
             if grep -q '^Failed ' migrate.log; then
