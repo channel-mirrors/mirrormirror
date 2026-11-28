@@ -13,8 +13,10 @@ Update dependencies, including the mirror's Git revision, with `pixi update`.
 `migrate_configs.yml` (manual only) rewrites published manifests that still have oras-py's zero-byte config
 to the OCI empty descriptor, so registries such as Amazon ECR can cache them
 ([conda-oci-mirror#71](https://github.com/channel-mirrors/conda-oci-mirror/pull/71)). It runs from the `migrate`
-pixi environment, which is pinned to that PR's commit; the mirror's environment is unchanged. A run is idempotent,
-so any slice can be rerun to resume or retry failures. Roll it out in widening slices and check each one before the next:
+pixi environment, which is pinned to that PR plus `--state-file`; the mirror's environment is unchanged. A run is
+idempotent, so any slice can be rerun to resume or retry failures. Repositories that are fully migrated are kept in
+`migrated.txt` in the Actions cache and skipped by later runs; if the cache is evicted (after 7 days unused), the next
+runs only redo the reads. Roll it out in widening slices and check each one before the next:
 
 1. One package, dry run, then for real (for example `conda-forge`, `noarch`, `zict`). Check the tag with
    `oras manifest fetch` and install it through the ECR pull-through cache.

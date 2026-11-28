@@ -44,7 +44,7 @@ on:
         default: "2"
         type: string
       max_minutes:
-        description: 'Job timeout in minutes (at most 360); rerun the same slice to resume'
+        description: 'Migration step timeout in minutes (at most 340); rerun the same slice to resume'
         default: "120"
         type: string
 
@@ -63,7 +63,6 @@ jobs:
       contents: read
     runs-on: ubuntu-24.04
     environment: production
-    timeout-minutes: ${{ fromJSON(inputs.max_minutes) }}
     env:
       PYTHONUNBUFFERED: 1
     steps:
@@ -76,7 +75,20 @@ jobs:
           environments: migrate
           locked: true
 
+      # migrated.txt lists repositories whose every tag has the empty descriptor;
+      # they are skipped without a request. The mirror only pushes that format now,
+      # so an entry stays true. Runs are serialised by the concurrency group, so the
+      # newest cache is always the whole state. A lost cache only costs reads again.
+      - name: Restore migration state
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: migrated.txt
+          key: migrate-configs-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: migrate-configs-state-
+
       - name: Migrate configs
+        # A step timeout, not a job timeout, so the state is still saved.
+        timeout-minutes: ${{ fromJSON(inputs.max_minutes) }}
         env:
           ORAS_USER: channel-mirrors
           ORAS_PASS: ${{ secrets.GHA_PAT }}
@@ -96,6 +108,7 @@ jobs:
           if [ ${#args[@]} -eq 0 ]; then echo "packages is empty" >&2; exit 1; fi
           if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
 
+          before=$(cat migrated.txt 2>/dev/null | wc -l)
           start=$(date +%s)
           pixi run -e migrate --locked conda-oci migrate-configs \
             --registry ghcr.io/channel-mirrors \
@@ -103,6 +116,7 @@ jobs:
             --subdir "$SUBDIR" \
             --workers "$WORKERS" \
             --upload-delay "$UPLOAD_DELAY" \
+            --state-file migrated.txt \
             "${args[@]}" 2>&1 | tee migrate.log
           status=$?
 
@@ -113,6 +127,8 @@ jobs:
             echo
             grep -E '^(Would rewrite|Rewrote) ' migrate.log || echo "No result line: the run did not finish."
             echo
+            echo "Migrated repositories in the state: $before before, $(cat migrated.txt 2>/dev/null | wc -l) after. $(grep -o 'already migrated: *[0-9]*' migrate.log | grep -o '[0-9]*$' || echo 0) skipped."
+            echo
             echo "Retries: $(grep -c 'Retrying in' migrate.log), of which 429: $(grep 'Retrying in' migrate.log | grep -c '429')"
             if grep -q '^Failed ' migrate.log; then
               echo
@@ -122,3 +138,10 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
+
+      - name: Save migration state
+        if: always() && hashFiles('migrated.txt') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: migrated.txt
+          key: migrate-configs-state-${{ github.run_id }}-${{ github.run_attempt }}
