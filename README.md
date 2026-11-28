@@ -8,4 +8,21 @@ The workflows use Pixi with `pixi.toml` and `pixi.lock` (Linux CI and Apple Sili
 Check the environment locally with `pixi run --locked conda-oci mirror --help`.
 Update dependencies, including the mirror's Git revision, with `pixi update`.
 
+## Migrating manifest configs
+
+`migrate_configs.yml` (manual only) rewrites published manifests that still have oras-py's zero-byte config
+to the OCI empty descriptor, so registries such as Amazon ECR can cache them
+([conda-oci-mirror#71](https://github.com/channel-mirrors/conda-oci-mirror/pull/71)). It runs from the `migrate`
+pixi environment, which is pinned to that PR's commit; the mirror's environment is unchanged. A run is idempotent,
+so any slice can be rerun to resume or retry failures. Roll it out in widening slices and check each one before the next:
+
+1. One package, dry run, then for real (for example `conda-forge`, `noarch`, `zict`). Check the tag with
+   `oras manifest fetch` and install it through the ECR pull-through cache.
+2. One letter of one subdir (`z*`), at the default `upload_delay` 500 and `workers` 2.
+3. Bigger letters and a whole small subdir (for example `linux-riscv64` with `all`), lowering `upload_delay`
+   towards 100 and raising `workers` while the summary shows no 429 retries.
+4. The large subdirs, one letter or a few at a time, so each run stays within `max_minutes`.
+
+`all` is the only slice that also rewrites `repodata.json` and its shards; the mirror re-pushes those every run.
+
 Note: the action needs a working GHA_PAT for authentication. This PAT currently has to be a _classic_ PAT with (only) the `write:packages` scope.
