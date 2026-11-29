@@ -35,8 +35,12 @@ on:
         description: 'Milliseconds between rewrites (paced across all workers)'
         default: "500"
         type: string
+      read_delay:
+        description: 'Milliseconds between manifest reads and tag listings (paced across all workers)'
+        default: "50"
+        type: string
       workers:
-        description: 'Repositories processed in parallel (manifest reads are not paced)'
+        description: 'Repositories processed in parallel (reads and rewrites are paced separately)'
         default: "2"
         type: string
       max_minutes:
@@ -121,6 +125,7 @@ jobs:
           PACKAGES: ${{ inputs.packages }}
           DRY_RUN: ${{ inputs.dry_run }}
           UPLOAD_DELAY: ${{ inputs.upload_delay }}
+          READ_DELAY: ${{ inputs.read_delay }}
           WORKERS: ${{ inputs.workers }}
         shell: bash
         run: |
@@ -143,6 +148,7 @@ jobs:
             --subdir "$SUBDIR" \
             --workers "$WORKERS" \
             --upload-delay "$UPLOAD_DELAY" \
+            --read-delay "$READ_DELAY" \
             --state-file migrated.txt \
             "${args[@]}" 2>&1 | tee migrate.log
           status=$?
@@ -150,7 +156,7 @@ jobs:
           {
             echo "### $CHANNEL/$SUBDIR: \`$PACKAGES\`"
             echo
-            echo "dry run: $DRY_RUN, workers: $WORKERS, upload delay: $UPLOAD_DELAY ms, took $(( $(date +%s) - start )) s, exit $status"
+            echo "dry run: $DRY_RUN, workers: $WORKERS, upload delay: $UPLOAD_DELAY ms, read delay: $READ_DELAY ms, took $(( $(date +%s) - start )) s, exit $status"
             echo
             grep -E '^(Would rewrite|Rewrote) ' migrate.log || echo "No result line: the run did not finish."
             echo
