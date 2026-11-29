@@ -101,13 +101,14 @@ jobs:
       # so an entry stays true. Each channel/subdir keeps its own state, so parallel
       # jobs never overwrite each other's, and runs are serialised by the
       # concurrency group, so the newest cache of a subdir is its whole state.
-      # A lost cache only costs reads again.
+      # A lost cache only costs reads again. v2: entries written before the
+      # migration also rewrote `{}` configs only vouch for the zero-byte config.
       - name: Restore migration state
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: migrated.txt
-          key: migrate-configs-state-${{ inputs.channel }}-${{ matrix.subdir }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: migrate-configs-state-${{ inputs.channel }}-${{ matrix.subdir }}-
+          key: migrate-configs-v2-state-${{ inputs.channel }}-${{ matrix.subdir }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: migrate-configs-v2-state-${{ inputs.channel }}-${{ matrix.subdir }}-
 
       - name: Migrate configs
         # A step timeout, not a job timeout, so the state is still saved.
@@ -170,4 +171,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: migrated.txt
-          key: migrate-configs-state-${{ inputs.channel }}-${{ matrix.subdir }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: migrate-configs-v2-state-${{ inputs.channel }}-${{ matrix.subdir }}-${{ github.run_id }}-${{ github.run_attempt }}
