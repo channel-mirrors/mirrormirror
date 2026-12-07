@@ -43,7 +43,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/zstd-1.5.7-hb78ec9c_7.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.7.22-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026c-h151e31d_0.conda
-      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?branch=main#6d792599078517843f940d97991baf6d7a53cd78
+      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?branch=main#17f9d429b249fcc2f07e46b30659d0d3e7a4dd33
       - pypi: https://files.pythonhosted.org/packages/04/8f/d2f3f532616be4d06c316ef119683e832bd3d41e112bf3a88f4151c95b17/rpds_py-2026.6.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/1e/40/121917bd2671bc3f1507c25503c0554f0b52483edcca4e6210e6d22228df/backports_zstd-1.7.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
@@ -80,7 +80,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/python-3.12.14-hd05a0c4_3_cpython.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/readline-8.3-h8b90a29_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
-      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?branch=main#6d792599078517843f940d97991baf6d7a53cd78
+      - pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?branch=main#17f9d429b249fcc2f07e46b30659d0d3e7a4dd33
       - pypi: https://files.pythonhosted.org/packages/0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/27/78873dc8b6a56357517b74b6bb9568b80450e7bb4f6ef7e3fa9d22aa0bd7/charset_normalizer-3.5.1-cp312-cp312-macosx_10_13_universal2.whl
@@ -987,9 +987,9 @@ packages:
     - tk >=8.6.13,<8.7.0a0
   size: 3342183
   timestamp: 1787272852357
-- pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?branch=main#6d792599078517843f940d97991baf6d7a53cd78
+- pypi: git+https://github.com/channel-mirrors/conda-oci-mirror.git?branch=main#17f9d429b249fcc2f07e46b30659d0d3e7a4dd33
   name: conda-oci-mirror
-  version: 0.3.1.dev5+g6d7925990
+  version: 0.4.1.dev2+g17f9d429b
   requires_dist:
   - click
   - requests
