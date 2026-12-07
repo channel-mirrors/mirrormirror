@@ -8,6 +8,14 @@ The workflows use Pixi with `pixi.toml` and `pixi.lock` (Linux CI and Apple Sili
 Check the environment locally with `pixi run --locked conda-oci mirror --help`.
 Update dependencies, including the mirror's Git revision, with `pixi update`.
 
+## Fast and full scans
+
+By default the mirror lists tags only for packages whose repodata shard changed since the published shard index
+(conda-oci-mirror's shard-diff scan). A full scan lists the tags of every package, as the mirror did before; it is much
+slower but catches drift, such as a tag deleted by hand. Tick "Full scan" when starting `cron.yml` or `main.yml` by hand,
+or set the repository variable `MIRROR_FULL_SCAN` to `true` (Settings → Secrets and variables → Actions → Variables) to
+make every run, including scheduled ones, a full scan until it is removed.
+
 ## Migrating manifest configs
 
 `migrate_configs.yml` (manual only) rewrites published manifests that still have oras-py's zero-byte config

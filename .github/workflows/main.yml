@@ -25,6 +25,11 @@ on:
         required: true
         default: "700"
         type: string
+      full_scan:
+        description: 'Full scan: list the tags of every package (slow)'
+        required: false
+        default: false
+        type: boolean
 
 # Only one mirror run at a time, across cron.yml and main.yml: a run started
 # while another is running waits and never cancels it. GitHub keeps at most one
@@ -68,6 +73,7 @@ jobs:
       registry: ghcr.io/channel-mirrors
       workers: 4
       timeout: 500
+      full_scan: ${{ inputs.full_scan || vars.MIRROR_FULL_SCAN == 'true' }}
       ORAS_USER: "channel-mirrors"
     secrets:
       ORAS_PASS: ${{ secrets.GHA_PAT }}

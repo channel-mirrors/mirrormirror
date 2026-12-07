@@ -29,6 +29,11 @@ on:
       ORAS_USER:
         required: true
         type: string
+      full_scan:
+        description: 'List the tags of every package instead of only those whose repodata shard changed'
+        required: false
+        default: false
+        type: boolean
 
     secrets:
       ORAS_PASS:
@@ -68,4 +73,5 @@ jobs:
             --package ${{ inputs.package }} \
             --registry ${{ inputs.registry }} \
             --timeout ${{ inputs.timeout }} \
-            --workers ${{ inputs.workers }}
+            --workers ${{ inputs.workers }} \
+            ${{ inputs.full_scan && '--full-scan' || '' }}

@@ -4,6 +4,12 @@ permissions:
 name: Download and Mirror packages from anaconda 
 on:
   workflow_dispatch:
+    inputs:
+      full_scan:
+        description: 'Full scan: list the tags of every package (slow). Scheduled runs use the MIRROR_FULL_SCAN variable'
+        required: false
+        default: false
+        type: boolean
   schedule:
     - cron: "13 */6 * * *"
 
@@ -62,6 +68,9 @@ jobs:
       registry: ghcr.io/channel-mirrors
       workers: 4
       timeout: 500
+      # Fast mode lists tags only for packages whose repodata shard changed. A manual run's checkbox
+      # or the repository variable MIRROR_FULL_SCAN=true switches back to listing every package.
+      full_scan: ${{ inputs.full_scan || vars.MIRROR_FULL_SCAN == 'true' }}
       ORAS_USER: "channel-mirrors"
     secrets:
       ORAS_PASS: ${{ secrets.GHA_PAT }}
